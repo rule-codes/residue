@@ -9,28 +9,52 @@ extension Residue {
 
 extension Residue.Modulus {
     public init(bigEndian bytes: Span<UInt8>) throws(Error) {
+        self = try Self(reading: bytes).prepared()
+    }
+
+    @inline(never)
+    private init(reading bytes: Span<UInt8>) throws(Error) {
+        CPU.Secret.mark(bytes.bytes)
         let count = (bytes.count + 7) / 8
         var words = [UInt64](repeating: 0, count: count)
         var span = words.mutableSpan
         Self.read(bytes, into: &span)
-        guard let low = words.first, low & 1 == 1 else { throw .even }
-        guard low != 1 || words.dropFirst().contains(where: { $0 != 0 }) else { throw .one }
+        guard let low = words.first, CPU.Secret.release(low & 1) == 1 else { throw .even }
+        var others = low ^ 1
+        for index in words.indices.dropFirst() { others |= words[index] }
+        guard !Residue.Condition(zero: others).released else { throw .one }
 
         var inverse = low
         for _ in 0..<5 { inverse = inverse &* (2 &- low &* inverse) }
 
-        var one = [UInt64](repeating: 0, count: count)
-        one[0] = 1
-        let start = Self(numbers: words + one + one + [0 &- inverse], length: bytes.count)
-        for _ in 0..<(64 * count) { one = start.doubled(one) }
+        var numbers = [UInt64](repeating: 0, count: 3 * count + 1)
+        var all = numbers.mutableSpan
+        for index in 0..<count { all[index] = words[index] }
+        all[3 * count] = 0 &- inverse
+        self.init(numbers: numbers, length: bytes.count)
+    }
 
-        var square = one
-        for _ in 0..<count { square = start.doubled(square) }
-        var value = square.mutableSpan
-        var room = words
+    @inline(never)
+    private func prepared() -> Self {
+        mark()
+        let count = count
+        var power = [UInt64](repeating: 0, count: count)
+        var room = [UInt64](repeating: 0, count: count)
+        var value = power.mutableSpan
         var scratch = room.mutableSpan
-        for _ in 0..<6 { start.square(&value, scratch: &scratch) }
-        self.init(numbers: words + one + square + [0 &- inverse], length: bytes.count)
+        value[0] = 1
+        for _ in 0..<(64 * count) { double(&value, scratch: &scratch) }
+        var result = [UInt64](repeating: 0, count: 3 * count + 1)
+        var rest = result.mutableSpan
+        for index in 0..<count {
+            rest[index] = words[index]
+            rest[count + index] = value[index]
+        }
+        for _ in 0..<count { double(&value, scratch: &scratch) }
+        for _ in 0..<6 { square(&value, scratch: &scratch) }
+        for index in 0..<count { rest[2 * count + index] = value[index] }
+        rest[3 * count] = inverse
+        return Self(numbers: result, length: length)
     }
 
     static func read(_ bytes: Span<UInt8>, into words: inout MutableSpan<UInt64>) {
@@ -40,12 +64,24 @@ extension Residue.Modulus {
         }
     }
 
-    private func doubled(_ value: [UInt64]) -> [UInt64] {
-        var result = value
-        var span = result.mutableSpan
-        add(value.span, to: &span)
-        return result
+    private func double(_ value: inout MutableSpan<UInt64>, scratch: inout MutableSpan<UInt64>) {
+        add(value.span, value.span, into: &scratch)
+        for index in value.indices { value[index] = scratch[index] }
     }
+}
+
+extension Residue.Modulus {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        guard lhs.length == rhs.length else { return false }
+        lhs.mark()
+        rhs.mark()
+        var difference: UInt64 = 0
+        for index in lhs.words.indices { difference |= lhs.words[index] ^ rhs.words[index] }
+        return Residue.Condition(zero: difference).released
+    }
+
+    @inline(__always)
+    func mark() { CPU.Secret.mark(numbers.span.bytes) }
 }
 
 extension Residue.Modulus {
@@ -93,16 +129,18 @@ extension Residue.Modulus {
         reduce(&result, top: top)
     }
 
-    func add(_ other: Span<UInt64>, to value: inout MutableSpan<UInt64>) {
+    @inline(__always)
+    func add(_ a: Span<UInt64>, _ b: Span<UInt64>, into value: inout MutableSpan<UInt64>) {
         var carry: UInt64 = 0
-        for index in value.indices { (carry, value[index]) = Self.add(value[index], other[index], carry) }
+        for index in value.indices { (carry, value[index]) = Self.add(a[index], b[index], carry) }
         reduce(&value, top: carry)
     }
 
-    func subtract(_ other: Span<UInt64>, from value: inout MutableSpan<UInt64>) {
+    @inline(__always)
+    func subtract(_ a: Span<UInt64>, _ b: Span<UInt64>, into value: inout MutableSpan<UInt64>) {
         let m = words
         var borrow: UInt64 = 0
-        for index in value.indices { (borrow, value[index]) = Self.subtract(value[index], other[index], borrow) }
+        for index in value.indices { (borrow, value[index]) = Self.subtract(a[index], b[index], borrow) }
         let mask = CPU.Secret.mark(0 &- borrow)
         var carry: UInt64 = 0
         for index in value.indices { (carry, value[index]) = Self.add(value[index], m[index] & mask, carry) }

@@ -6,7 +6,7 @@ import Testing
 struct `Residue.Modulus Tests` {}
 
 extension `Residue.Modulus Tests` {
-    @Test(arguments: [[3], [0, 0, 3], [1, 0, 1], [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]] as [[UInt8]])
+    @Test(arguments: [[3], [0, 0, 3], [1, 0, 1], [1, 0, 0, 0, 0, 0, 0, 0, 1], [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]] as [[UInt8]])
     func `a modulus of any count of bytes gives residues of that count`(bytes: [UInt8]) throws {
         let modulus = try Residue.Modulus(bigEndian: bytes.span)
         let two: [UInt8] = [2]

@@ -16,12 +16,14 @@ extension Residue {
     }
 
     public static func one(modulo modulus: Modulus) -> Self {
+        modulus.mark()
         let one = modulus.one
         return Self(words: one.indices.map { one[$0] }, modulus: modulus)
     }
 
     public init(bigEndian bytes: Span<UInt8>, modulo modulus: Modulus) {
         CPU.Secret.mark(bytes.bytes)
+        modulus.mark()
         let count = modulus.count
         var result = [UInt64](repeating: 0, count: count)
         var room = [UInt64](repeating: 0, count: count)
@@ -35,7 +37,8 @@ extension Residue {
             Modulus.read(bytes.extracting(start..<end), into: &part)
             modulus.multiply(&part, by: modulus.square, scratch: &scratch)
             modulus.multiply(&value, by: modulus.square, scratch: &scratch)
-            modulus.add(part.span, to: &value)
+            modulus.add(value.span, part.span, into: &scratch)
+            for index in value.indices { value[index] = scratch[index] }
             start = end
             end += count * 8
         }
@@ -44,12 +47,15 @@ extension Residue {
 
     public var bytes: [UInt8] {
         CPU.Secret.mark(words.span.bytes)
+        modulus.mark()
         var unit = [UInt64](repeating: 0, count: words.count)
         unit[0] = 1
         let standard = multiplied(by: unit.span).words
         var bytes = [UInt8](repeating: 0, count: modulus.length)
-        for index in bytes.indices {
-            bytes[bytes.count - (index + 1)] = UInt8(truncatingIfNeeded: standard[index / 8] >> UInt64(index % 8 * 8))
+        var span = bytes.mutableSpan
+        for index in span.indices {
+            let place = span.count - (index + 1)
+            span[index] = UInt8(truncatingIfNeeded: standard[place / 8] >> UInt64(place % 8 * 8))
         }
         return bytes
     }
@@ -60,9 +66,10 @@ extension Residue {
         precondition(lhs.modulus == rhs.modulus, "both residues have the same modulus")
         CPU.Secret.mark(lhs.words.span.bytes)
         CPU.Secret.mark(rhs.words.span.bytes)
-        var sum = lhs.words
+        lhs.modulus.mark()
+        var sum = [UInt64](repeating: 0, count: lhs.words.count)
         var span = sum.mutableSpan
-        lhs.modulus.add(rhs.words.span, to: &span)
+        lhs.modulus.add(lhs.words.span, rhs.words.span, into: &span)
         return Self(words: sum, modulus: lhs.modulus)
     }
 
@@ -70,9 +77,10 @@ extension Residue {
         precondition(lhs.modulus == rhs.modulus, "both residues have the same modulus")
         CPU.Secret.mark(lhs.words.span.bytes)
         CPU.Secret.mark(rhs.words.span.bytes)
-        var difference = lhs.words
+        lhs.modulus.mark()
+        var difference = [UInt64](repeating: 0, count: lhs.words.count)
         var span = difference.mutableSpan
-        lhs.modulus.subtract(rhs.words.span, from: &span)
+        lhs.modulus.subtract(lhs.words.span, rhs.words.span, into: &span)
         return Self(words: difference, modulus: lhs.modulus)
     }
 
@@ -80,11 +88,13 @@ extension Residue {
         precondition(lhs.modulus == rhs.modulus, "both residues have the same modulus")
         CPU.Secret.mark(lhs.words.span.bytes)
         CPU.Secret.mark(rhs.words.span.bytes)
+        lhs.modulus.mark()
         return lhs.multiplied(by: rhs.words.span)
     }
 
     public func squared() -> Self {
         CPU.Secret.mark(words.span.bytes)
+        modulus.mark()
         return multiplied(by: words.span)
     }
 
@@ -99,6 +109,7 @@ extension Residue {
 extension Residue {
     public func power(_ exponent: Span<UInt8>) -> Self {
         CPU.Secret.mark(words.span.bytes)
+        modulus.mark()
         CPU.Secret.mark(exponent.bytes)
         let count = words.count
         var result = [UInt64](repeating: 0, count: count)
