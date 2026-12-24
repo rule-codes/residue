@@ -1,0 +1,40 @@
+import Integer
+import Residue
+
+struct Sample {
+    static let widths = [256, 1024, 2048, 3072, 4096]
+
+    let number: Integer.Natural
+    let modulus: Residue.Modulus
+    let count: Int
+    var generator: Seeded
+
+    init(width: Int) throws {
+        count = width / 8
+        generator = Seeded(state: UInt64(width))
+        var bytes = Self.bytes(count: count, using: &generator)
+        bytes[0] |= 0x80
+        bytes[count - 1] |= 1
+        number = Integer.Natural(bigEndian: bytes)
+        modulus = try Residue.Modulus(bigEndian: bytes.span)
+    }
+
+    mutating func next() -> [UInt8] { Self.bytes(count: count, using: &generator) }
+
+    mutating func pair() -> (residue: Residue, number: Integer.Natural) {
+        let bytes = next()
+        return (residue(bytes), Integer.Natural(bigEndian: bytes))
+    }
+
+    func residue(_ bytes: [UInt8]) -> Residue { Residue(bigEndian: bytes.span, modulo: modulus) }
+
+    func residue(_ value: Integer.Natural) -> Residue { residue(value.bytes) }
+
+    func bytes(_ value: Integer.Natural) throws -> [UInt8]? {
+        try value.quotientAndRemainder(dividingBy: number).remainder.bytes(count: count)
+    }
+
+    private static func bytes(count: Int, using generator: inout Seeded) -> [UInt8] {
+        (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+    }
+}
