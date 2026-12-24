@@ -1,6 +1,6 @@
 # residue
 
-Use this package when a number modulo an odd number must stay secret, such as in the power that signs with a private key. May be secret: a modulus, a residue, the bytes they are made from, an exponent and a condition. Public: every count of bytes, and whether two moduli are equal.
+Use this package when a number modulo an odd number must stay secret, such as in the power that signs with a private key. May be secret: a residue, the bytes it is made from, an exponent and a condition. Public: the modulus and every count of bytes.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
