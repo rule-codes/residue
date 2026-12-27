@@ -48,13 +48,13 @@ extension `Residue Tests` {
         #expect(zero.bytes == [UInt8](repeating: 0, count: sample.count))
         #expect(one.bytes == Integer.Natural(1).bytes(count: sample.count))
         #expect(try last.bytes == sample.bytes(sample.number - 1))
-        #expect((last + one).bytes == zero.bytes)
-        #expect((zero - one).bytes == last.bytes)
+        #expect(try (last + one).bytes == zero.bytes)
+        #expect(try (zero - one).bytes == last.bytes)
         #expect(last.squared().bytes == one.bytes)
-        #expect((value * one).bytes == value.bytes)
-        #expect((value * zero).bytes == zero.bytes)
-        #expect((value + zero).bytes == value.bytes)
-        #expect((value - value).bytes == zero.bytes)
+        #expect(try (value * one).bytes == value.bytes)
+        #expect(try (value * zero).bytes == zero.bytes)
+        #expect(try (value + zero).bytes == value.bytes)
+        #expect(try (value - value).bytes == zero.bytes)
         #expect(sample.residue(sample.number).bytes == zero.bytes)
     }
 }
@@ -113,5 +113,19 @@ extension `Residue Tests` {
         #expect(one.power(odd.span).bytes == one.bytes)
         #expect(last.power(odd.span).bytes == last.bytes)
         #expect(last.power(even.span).bytes == one.bytes)
+    }
+}
+
+extension `Residue Tests` {
+    @Test
+    func `residues of two moduli have no sum, difference or product`() throws {
+        let first = try Sample(width: 256)
+        let second = try Sample(width: 1024)
+        let a = Residue.one(modulo: first.modulus)
+        let b = Residue.one(modulo: second.modulus)
+        #expect(throws: Residue.Error.mismatch) { try a + b }
+        #expect(throws: Residue.Error.mismatch) { try b + a }
+        #expect(throws: Residue.Error.mismatch) { try a - b }
+        #expect(throws: Residue.Error.mismatch) { try a * b }
     }
 }

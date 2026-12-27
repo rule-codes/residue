@@ -21,6 +21,8 @@ extension `Residue.Modulus Tests` {
         let other: [UInt8] = [1, 0, 3]
         #expect(try Residue.Modulus(bigEndian: bytes.span) == Residue.Modulus(bigEndian: bytes.span))
         #expect(try Residue.Modulus(bigEndian: bytes.span) != Residue.Modulus(bigEndian: other.span))
+        let longer: [UInt8] = [0, 1, 0, 1]
+        #expect(try Residue.Modulus(bigEndian: bytes.span) != Residue.Modulus(bigEndian: longer.span))
     }
 }
 

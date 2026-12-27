@@ -13,24 +13,32 @@ extension Residue {
 extension Residue.Condition {
     public var released: Bool { CPU.Secret.release(mask) != 0 }
 
-    public func choose(_ first: Residue, otherwise second: Residue) -> Residue {
-        precondition(first.modulus == second.modulus, "both residues have the same modulus")
-        let mask = CPU.Secret.mark(mask)
-        CPU.Secret.mark(first.words.span.bytes)
-        CPU.Secret.mark(second.words.span.bytes)
-        var words = second.words
-        for index in words.indices { words[index] ^= mask & (words[index] ^ first.words[index]) }
-        return Residue(words: words, modulus: first.modulus)
+    @inlinable
+    public func choose(_ first: Residue, otherwise second: Residue) throws(Residue.Error) -> Residue {
+        guard first.modulus == second.modulus else { throw .mismatch }
+        return second.replaced(by: first.words, where: self)
     }
 }
 
 extension Residue {
-    public func equals(_ other: Self) -> Condition {
-        precondition(modulus == other.modulus, "both residues have the same modulus")
-        CPU.Secret.mark(words.span.bytes)
-        CPU.Secret.mark(other.words.span.bytes)
-        var difference: UInt64 = 0
-        for index in words.indices { difference |= words[index] ^ other.words[index] }
-        return Condition(zero: difference)
+    @inlinable
+    public func equals(_ other: Self) throws(Error) -> Condition {
+        guard modulus == other.modulus else { throw .mismatch }
+        return compared(to: other)
+    }
+
+    @usableFromInline
+    func compared(to other: Self) -> Condition {
+        Condition(zero: Words.difference(words.span.secret, other.words.span.secret))
+    }
+
+    @usableFromInline
+    func replaced(by other: [UInt64], where condition: Condition) -> Self {
+        let (a, b, mask) = (words.span.secret, other.span.secret, CPU.Secret.mark(condition.mask))
+        var words = [UInt64](repeating: 0, count: a.count)
+        var span = words.mutableSpan
+        Words.copy(a, to: &span)
+        Words.replace(&span, by: b, where: mask)
+        return Self(words: words, modulus: modulus)
     }
 }
