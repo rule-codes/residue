@@ -10,6 +10,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
         .package(url: "https://github.com/rule-codes/integer", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
     ],
     targets: [
         .target(
@@ -24,6 +25,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Residue"),
                 .product(name: "Integer", package: "integer"),
+                .product(name: "Random", package: "random"),
             ],
             path: "Tests/Residue Tests"
         ),

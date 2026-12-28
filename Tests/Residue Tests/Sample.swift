@@ -1,4 +1,5 @@
 import Integer
+import Random
 import Residue
 
 struct Sample {
@@ -7,11 +8,11 @@ struct Sample {
     let number: Integer.Natural
     let modulus: Residue.Modulus
     let count: Int
-    var generator: Seeded
+    var generator: Random.Splitmix64
 
     init(width: Int) throws {
         count = width / 8
-        generator = Seeded(state: UInt64(width))
+        generator = Random.Splitmix64(seed: UInt64(width))
         var bytes = Self.bytes(count: count, using: &generator)
         bytes[0] |= 0x80
         bytes[count - 1] |= 1
@@ -34,7 +35,7 @@ struct Sample {
         try value.quotientAndRemainder(dividingBy: number).remainder.bytes(count: count)
     }
 
-    private static func bytes(count: Int, using generator: inout Seeded) -> [UInt8] {
+    private static func bytes(count: Int, using generator: inout Random.Splitmix64) -> [UInt8] {
         (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
     }
 }
