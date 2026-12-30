@@ -145,12 +145,5 @@
     "claim": "safe",
     "reason": "`size` is `last`, a remainder of the count of `rest`, or `8 * count`; neither is negative, and the call only refuses a negative number.",
     "writer": 11690
-  },
-  {
-    "place": "Sources/Residue/Span where Element is ConvertibleToBytes.swift Span.secret call",
-    "digest": "795afdcba8dfdc8e",
-    "claim": "unnoticeable",
-    "reason": "`CPU.Secret.mark` adds no instruction: it only records, in a section the linker leaves out, which register holds the secret. Every result is the same without it; `rule codes secrets` reads the record.",
-    "writer": 9994
   }
 ]
