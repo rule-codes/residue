@@ -144,3 +144,9 @@ extension Residue {
         return Self(words: result, modulus: modulus)
     }
 }
+
+@available(*, unavailable, message: "the words are secret: compare with equals(_:), which takes the same time for any two values")
+extension Residue: Equatable {}
+
+@available(*, unavailable, message: "a hash of the words would tell of the secret")
+extension Residue: Hashable {}
