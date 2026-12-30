@@ -77,20 +77,6 @@
     "writer": 9994
   },
   {
-    "place": "Sources/Residue/Residue.Modulus.swift read index",
-    "digest": "63b20df5980ef48c-f1ef39b47d4fb1f6",
-    "claim": "safe",
-    "reason": "The call drops at most what is there and only refuses a negative number; it is given the constant 8.",
-    "writer": 9994
-  },
-  {
-    "place": "Sources/Residue/Residue.Modulus.swift read index",
-    "digest": "911b9f131a877da5-f1ef39b47d4fb1f6",
-    "claim": "safe",
-    "reason": "The call gives at most as many bytes as it is asked for and only refuses a negative number; it is asked for the constant 8.",
-    "writer": 9994
-  },
-  {
     "place": "Sources/Residue/Residue.Words.swift add index",
     "digest": "18e99fa37667c2a4-9af64e32e7865b43",
     "claim": "safe",
@@ -147,18 +133,18 @@
     "writer": 9994
   },
   {
-    "place": "Sources/Residue/Residue.swift init index",
-    "digest": "694cadda120d8bbc-9764265fab8ef299",
+    "place": "Sources/Residue/Residue.swift init precondition",
+    "digest": "4f0d2e09fcde0b70-9764265fab8ef299",
     "claim": "safe",
     "reason": "`size` is `last`, a remainder of the count of `rest`, or `8 * count`; neither is negative, and the call only refuses a negative number.",
-    "writer": 9994
+    "writer": 11690
   },
   {
-    "place": "Sources/Residue/Residue.swift init index",
-    "digest": "a5cf4a75244166e8-9764265fab8ef299",
+    "place": "Sources/Residue/Residue.swift init precondition",
+    "digest": "3fd395668593818c-9764265fab8ef299",
     "claim": "safe",
     "reason": "`size` is `last`, a remainder of the count of `rest`, or `8 * count`; neither is negative, and the call only refuses a negative number.",
-    "writer": 9994
+    "writer": 11690
   },
   {
     "place": "Sources/Residue/Span where Element is ConvertibleToBytes.swift Span.secret call",
