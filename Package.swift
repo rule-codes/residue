@@ -24,6 +24,7 @@ let package = Package(
             name: "Residue Tests",
             dependencies: [
                 .target(name: "Residue"),
+                .product(name: "CPU", package: "cpu"),
                 .product(name: "Integer", package: "integer"),
                 .product(name: "Random", package: "random"),
             ],

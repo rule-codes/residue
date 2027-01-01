@@ -1,3 +1,4 @@
+import CPU
 import Integer
 import Residue
 import Testing
@@ -11,6 +12,7 @@ extension `Residue.Modulus Tests` {
         let modulus = try Residue.Modulus(bigEndian: bytes.span)
         let two: [UInt8] = [2]
         let residue = Residue(bigEndian: two.span, modulo: modulus)
+        CPU.Secret.release(bytes.span.bytes)
         let expected = try Integer.Natural(4).quotientAndRemainder(dividingBy: Integer.Natural(bigEndian: bytes)).remainder
         #expect(residue.squared().bytes == expected.bytes(count: bytes.count))
     }

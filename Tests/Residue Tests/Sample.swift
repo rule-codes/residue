@@ -1,3 +1,4 @@
+import CPU
 import Integer
 import Random
 import Residue
@@ -18,6 +19,7 @@ struct Sample {
         bytes[count - 1] |= 1
         number = Integer.Natural(bigEndian: bytes)
         modulus = try Residue.Modulus(bigEndian: bytes.span)
+        CPU.Secret.release(bytes.span.bytes)
     }
 
     mutating func next() -> [UInt8] { Self.bytes(count: count, using: &generator) }
@@ -27,7 +29,11 @@ struct Sample {
         return (residue(bytes), Integer.Natural(bigEndian: bytes))
     }
 
-    func residue(_ bytes: [UInt8]) -> Residue { Residue(bigEndian: bytes.span, modulo: modulus) }
+    func residue(_ bytes: [UInt8]) -> Residue {
+        let residue = Residue(bigEndian: bytes.span, modulo: modulus)
+        CPU.Secret.release(bytes.span.bytes)
+        return residue
+    }
 
     func residue(_ value: Integer.Natural) -> Residue { residue(value.bytes) }
 
