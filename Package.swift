@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "Residue", targets: ["Residue"])
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/cpu", branch: "main"),
         .package(url: "https://github.com/rule-codes/integer", branch: "main"),
         .package(url: "https://github.com/rule-codes/random", branch: "main"),
@@ -24,6 +25,7 @@ let package = Package(
             name: "Residue Tests",
             dependencies: [
                 .target(name: "Residue"),
+                .product(name: "Byte", package: "byte"),
                 .product(name: "CPU", package: "cpu"),
                 .product(name: "Integer", package: "integer"),
                 .product(name: "Random", package: "random"),

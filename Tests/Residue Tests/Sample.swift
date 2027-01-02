@@ -1,3 +1,4 @@
+import Byte
 import CPU
 import Integer
 import Random
@@ -17,7 +18,7 @@ struct Sample {
         var bytes = Self.bytes(count: count, using: &generator)
         bytes[0] |= 0x80
         bytes[count - 1] |= 1
-        number = Integer.Natural(bigEndian: bytes)
+        number = Integer.Natural(bigEndian: [Byte](bitPatterns: bytes))
         modulus = try Residue.Modulus(bigEndian: bytes.span)
         CPU.Secret.release(bytes.span.bytes)
     }
@@ -26,7 +27,7 @@ struct Sample {
 
     mutating func pair() -> (residue: Residue, number: Integer.Natural) {
         let bytes = next()
-        return (residue(bytes), Integer.Natural(bigEndian: bytes))
+        return (residue(bytes), Integer.Natural(bigEndian: [Byte](bitPatterns: bytes)))
     }
 
     func residue(_ bytes: [UInt8]) -> Residue {
@@ -35,10 +36,10 @@ struct Sample {
         return residue
     }
 
-    func residue(_ value: Integer.Natural) -> Residue { residue(value.bytes) }
+    func residue(_ value: Integer.Natural) -> Residue { residue(value.bytes.map(\.bitPattern)) }
 
     func bytes(_ value: Integer.Natural) throws -> [UInt8]? {
-        try value.quotientAndRemainder(dividingBy: number).remainder.bytes(count: count)
+        try value.quotientAndRemainder(dividingBy: number).remainder.bytes(count: count)?.map(\.bitPattern)
     }
 
     private static func bytes(count: Int, using generator: inout Random.Splitmix64) -> [UInt8] {

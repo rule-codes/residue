@@ -1,3 +1,4 @@
+import Byte
 import Integer
 import Residue
 import Testing
@@ -33,7 +34,7 @@ extension `Residue Tests` {
     func `bytes shorter and longer than the modulus are reduced`(count: Int) throws {
         var sample = try Sample(width: 256)
         let bytes = Array((sample.next() + sample.next() + sample.next() + sample.next()).prefix(count))
-        #expect(try sample.residue(bytes).bytes == sample.bytes(Integer.Natural(bigEndian: bytes)))
+        #expect(try sample.residue(bytes).bytes == sample.bytes(Integer.Natural(bigEndian: [Byte](bitPatterns: bytes))))
     }
 }
 
@@ -46,7 +47,7 @@ extension `Residue Tests` {
         let last = try sample.residue(sample.number - 1)
         let (value, _) = sample.pair()
         #expect(zero.bytes == [UInt8](repeating: 0, count: sample.count))
-        #expect(one.bytes == Integer.Natural(1).bytes(count: sample.count))
+        #expect(one.bytes == Integer.Natural(1).bytes(count: sample.count)?.map(\.bitPattern))
         #expect(try last.bytes == sample.bytes(sample.number - 1))
         #expect(try (last + one).bytes == zero.bytes)
         #expect(try (zero - one).bytes == last.bytes)
@@ -65,7 +66,7 @@ extension `Residue Tests` {
         var sample = try Sample(width: width)
         let (base, number) = sample.pair()
         let exponent = width > 2048 ? Array(sample.next().prefix(64)) : sample.next()
-        let expected = try number.power(Integer.Natural(bigEndian: exponent), modulo: sample.number)
+        let expected = try number.power(Integer.Natural(bigEndian: [Byte](bitPatterns: exponent)), modulo: sample.number)
         #expect(try base.power(exponent.span).bytes == sample.bytes(expected))
     }
 
@@ -75,7 +76,7 @@ extension `Residue Tests` {
         for count in 0..<12 {
             let (base, number) = sample.pair()
             let exponent = Array(sample.next().prefix(count))
-            let expected = try number.power(Integer.Natural(bigEndian: exponent), modulo: sample.number)
+            let expected = try number.power(Integer.Natural(bigEndian: [Byte](bitPatterns: exponent)), modulo: sample.number)
             #expect(try base.power(exponent.span).bytes == sample.bytes(expected))
         }
     }
@@ -97,7 +98,7 @@ extension `Residue Tests` {
         var sample = try Sample(width: width)
         let (base, number) = sample.pair()
         let ones = [UInt8](repeating: 0xff, count: 32)
-        let expected = try number.power(Integer.Natural(bigEndian: ones), modulo: sample.number)
+        let expected = try number.power(Integer.Natural(bigEndian: [Byte](bitPatterns: ones)), modulo: sample.number)
         #expect(try base.power(ones.span).bytes == sample.bytes(expected))
     }
 
